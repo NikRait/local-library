@@ -1,21 +1,9 @@
-from enum import Enum
-
 import os
-
-class Genres(Enum):
-    Philosophical = "philosophy"
-    Classic = "classic"
-    Encyclopedic = "encyclopedic"
-    Historical = "historical"
-    Folklore = "folklore"
-    Epic = "epic"
-    Religious = "religious"
-
-
 
 FILE_NAME = "list_of_books.txt"
 PROPERTIES_SPLITTER = "|p/"
 NEWLINE_REPLACMENT = "|n/"
+
 class Book:
     def __init__(self, title: str, author: str, genre: str, rate: float, review: str):
         self.title =  title
@@ -136,6 +124,15 @@ def sortByRate(books: list[Book]):
 def getExistingGenres(books: list[Book]):
     return set([i for i in books])
 
+def creatingNewBook():
+    title = GeneralStringCheck(input("Enter the title of new book: "))
+    author = GeneralStringCheck(input("Enter the author: "))
+    genre = GeneralStringCheck(input("Enter genre of this book: "))
+    rate = TryParse(GeneralStringCheck(input("Enter rate to book: ")), 0, 100)
+    review = GeneralStringCheck(input("Enter review or leave blank: "))
+    newBook = Book(title, author, genre, rate, review)
+    return newBook
+
 def filterByGenre(books: list[Book]):
     clearConsole()
     genres = sorted(getExistingGenres(books))
@@ -147,6 +144,18 @@ def filterByGenre(books: list[Book]):
     neededBooks = [book for book in books if book.genre == basicGenre]
     PrintBooks(neededBooks)
 
+def searchByAuthor(books: list[Book]):
+    clearConsole()
+    author = GeneralStringCheck(input("Enter author's surname: "))
+    booksByAuthor = [book for book in books if author.lower() in book.author.lower()]
+    PrintBooks(booksByAuthor)
+
+def finishingApplication(books: list[Book]):
+    with open(FILE_NAME, "w") as file:
+        for book in books:
+            file.write(book.AppropriateFormatForWriting())
+
+def editExistingBook(books: list[Book]):
 
 
 def __main__():
@@ -167,13 +176,15 @@ def __main__():
         case 2:
            filterByGenre(listOfBooks)
         case 3:
-            print("jotaro")
+            searchByAuthor(listOfBooks)
         case 4:
-            print("josuke")
+            book = creatingNewBook()
+            writeInFile(book, listOfBooks)
         case 5:
             print("Lise")
         case 0:
-            print("joseph")
+            finishingApplication(listOfBooks)
+            print("Done")
     print("end")
 
 __main__()
