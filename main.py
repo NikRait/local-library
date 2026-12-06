@@ -1,190 +1,478 @@
+from __future__ import annotations
+
 import os
+import sys
 
 FILE_NAME = "list_of_books.txt"
 PROPERTIES_SPLITTER = "|p/"
-NEWLINE_REPLACMENT = "|n/"
+NEWLINE_REPLACEMENT = "|n/"
+MIN_RATE = 0.0
+MAX_RATE = 100.0
+
 
 class Book:
-    def __init__(self, title: str, author: str, genre: str, rate: float, review: str):
-        self.title =  title
+    def __init__(self, title, author, genre, rate, review=""):
+        self.title = title
         self.author = author
         self.genre = genre
         self.rate = rate
         self.review = review
 
-    def __str__(self):
-        return f"{self.title} by {self.author}\nGenre: {self.genre}"
+    @staticmethod
+    def _cleanText(value, fieldName: str, allowEmpty: bool = False) -> str:
+        text = str(value).strip()
+        if not allowEmpty and not text:
+            raise ValueError(f"{fieldName} cannot be empty.")
+        for marker in (PROPERTIES_SPLITTER, NEWLINE_REPLACEMENT):
+            if marker in text:
+                raise ValueError(f"{fieldName} cannot contain {marker!r}.")
+        return text
 
-    def ShowUserOpinion(self):
-        print(f"{"-"*30}\n{self.title} by {self.author}\nGenre: {self.genre}\nRate: {self.rate}\n{self.review}\n{"-"*30}")
-
-    def AppropriateFormatForWriting(self):
-        return f"{self.title}{PROPERTIES_SPLITTER}{self.author}{PROPERTIES_SPLITTER}{self.genre}\
-{PROPERTIES_SPLITTER}{self.rate}{PROPERTIES_SPLITTER}{self.review.replace("\n", NEWLINE_REPLACMENT)}\n"
-
-    def __lt__(self, other):
-        return self.title < other.title
-
-'''
     @property
-    def title(self):
-        return self.__title
+    def title(self) -> str:
+        return self._title
+
     @title.setter
-    def title(self, new_title):
-        if len(new_title) > 0:
-            self.__title = new_title
-        else:
-            print("Enter correct title")
+    def title(self, value):
+        self._title = Book._cleanText(value, "Title")
 
     @property
-    def author(self):
-        return self.__author
+    def author(self) -> str:
+        return self._author
+
     @author.setter
-    def author(self, author_name):
-        if len(author_name) > 0:
-            self.__author = author_name
-        else:
-            print("Enter correct author's name")
+    def author(self, value):
+        self._author = Book._cleanText(value, "Author")
 
     @property
-    def genre(self):
-        return self.__genre
+    def genre(self) -> str:
+        return self._genre
+
     @genre.setter
-    def genre(self, new_genre):
-        if len(new_genre) > 1:
-            self.__genre = new_genre
-        else:
-            print("Enter correct genre")
-'''
+    def genre(self, value):
+        self._genre = Book._cleanText(value, "Genre")
 
-def TryParse(userValue: str, minValue: int, maxValue: int):
-    result = 0
-    while True:
+    @property
+    def rate(self) -> float:
+        return self._rate
+
+    @rate.setter
+    def rate(self, value):
         try:
-            result = int(userValue)
-            if minValue > result or maxValue < result:
-                raise ValueError
-            else:
-                return result
-        except ValueError:
-            userValue = input("Enter correct value: ")
+            number = float(value)
+        except (TypeError, ValueError):
+            raise ValueError("Rate must be a number.") from None
+        if not MIN_RATE <= number <= MAX_RATE:
+            raise ValueError(f"Rate must be between {MIN_RATE:g} and {MAX_RATE:g}.")
+        self._rate = number
 
-def GeneralStringCheck(text: str):
-    while True:
-        if len(text) < 0:
-            input("Enter correct vlaue: ")
-        else:
-            return text
+    @property
+    def review(self) -> str:
+        return self._review
+
+    @review.setter
+    def review(self, value):
+        self._review = Book._cleanText(value, "Review", allowEmpty=True)
+
+    def __str__(self):
+        return f"{self.title} by {self.author} [{self.genre}, {self.rate:g}/{MAX_RATE:g}]"
+
+    def ShowUserOpinion(self) -> str:
+        lines = [
+            "-" * 60,
+            f"{self.title} by {self.author}",
+            f"Genre: {self.genre}",
+            f"Rate: {self.rate:g}/{MAX_RATE:g}",
+        ]
+        if self.review:
+            lines.append(f"Review: {self.review}")
+        lines.append("-" * 60)
+        return "\n".join(lines)
+
+    def AppropriateFormatForWriting(self) -> str:
+        review = self.review.replace("\n", NEWLINE_REPLACEMENT)
+        return PROPERTIES_SPLITTER.join(
+            [self.title, self.author, self.genre, f"{self.rate:g}", review]
+        )
+
+    @classmethod
+    def fromString(cls, line: str) -> "Book":
+        title, author, genre, rate, review = line.rstrip("\n").split(
+            PROPERTIES_SPLITTER
+        )
+        return cls(title, author, genre, rate, review.replace(NEWLINE_REPLACEMENT, "\n"))
+
 
 def clearConsole():
-    os.system("cls" if os.name == "nt" else "clear")
+    if sys.stdout.isatty():
+        os.system("cls" if os.name == "nt" else "clear")
 
-def PrintBooks(listOfBooks: list[Book]):
-    clearConsole()
-    PrintAppName("Local Library")
-    for book in listOfBooks:
-        print(book.ShowUserOpinion(), end="\n\n")
 
-def PrintAppName(text: str):
-    print(text)
+def printAppName(text: str):
+    print("=" * 60)
+    print(text.center(60))
+    print("=" * 60)
+
+
+def pause():
+    if sys.stdin.isatty():
+        input("\nPress Enter to continue...")
+
+
+def readText(message: str, allowEmpty: bool = False) -> str:
+    while True:
+        value = input(message).strip()
+        if value or allowEmpty:
+            return value
+        print("This field cannot be empty.")
+
+
+def readInt(message: str, minValue: int, maxValue: int) -> int:
+    while True:
+        try:
+            value = int(input(message))
+        except ValueError:
+            print(f"Please enter a number from {minValue} to {maxValue}.")
+            continue
+        if minValue <= value <= maxValue:
+            return value
+        print(f"Please enter a number from {minValue} to {maxValue}.")
+
+
+def readRate(message: str) -> float:
+    while True:
+        try:
+            value = float(input(message).replace(",", "."))
+        except ValueError:
+            print(f"Please enter a number from {MIN_RATE:g} to {MAX_RATE:g}.")
+            continue
+        if MIN_RATE <= value <= MAX_RATE:
+            return value
+        print(f"Please enter a number from {MIN_RATE:g} to {MAX_RATE:g}.")
+
+
+def readYesNo(message: str) -> bool:
+    while True:
+        value = input(message).strip().lower()
+        if value in ("y", "yes"):
+            return True
+        if value in ("n", "no"):
+            return False
+        print("Please answer 'y' or 'n'.")
+
 
 def readFromFile() -> list[Book]:
+    books = []
     try:
-        file = open(FILE_NAME, "r")
-        listOfBooks = appendingBooks(file)
-        return listOfBooks
+        with open(FILE_NAME, "r", encoding="utf-8") as file:
+            for lineNumber, line in enumerate(file, 1):
+                if not line.strip():
+                    continue
+                try:
+                    books.append(Book.fromString(line))
+                except ValueError:
+                    print(f"Skipping broken line {lineNumber}.")
     except FileNotFoundError:
-        print("You do not have existing library. Creating new.")
-        file = open("list_of_books.txt", "w")
-        return []
-
-def writeInFile(newBook: Book, books):
-    with open(FILE_NAME, "a+") as file:
-        file.write(newBook.AppropriateFormatForWriting())
-        books.append(newBook)
+        print("Library file not found. A new one will be created.")
+    return books
 
 
-def appendingBooks(file) -> list[Book]:
-        list = []
-        string = " "
-        while len(string) != 0:
-            string = file.readline()
-            properties = string.split(PROPERTIES_SPLITTER)
-            book = Book(properties[0], properties[1], properties[2], float(properties[3]), properties[4].replace(NEWLINE_REPLACMENT, "\n"))
-            list.append(book)
-        return list
-
-def sortByTitle(books: list[Book]):
-    return sorted(books, key=lambda s: s.title)
+def saveBooks(books: list[Book]) -> bool:
+    try:
+        with open(FILE_NAME, "w", encoding="utf-8") as file:
+            for book in books:
+                file.write(book.AppropriateFormatForWriting() + "\n")
+        return True
+    except OSError as error:
+        print(f"Could not save the library: {error}")
+        return False
 
 
-def sortByRate(books: list[Book]):
-    return sorted(books, key=lambda s: s.rate)
+def finishingApplication(books: list[Book]):
+    if saveBooks(books):
+        print(f"Library saved to {FILE_NAME}.")
+    else:
+        print("Your changes could not be saved.")
 
-def getExistingGenres(books: list[Book]):
-    return set([i for i in books])
 
-def creatingNewBook():
-    title = GeneralStringCheck(input("Enter the title of new book: "))
-    author = GeneralStringCheck(input("Enter the author: "))
-    genre = GeneralStringCheck(input("Enter genre of this book: "))
-    rate = TryParse(GeneralStringCheck(input("Enter rate to book: ")), 0, 100)
-    review = GeneralStringCheck(input("Enter review or leave blank: "))
-    newBook = Book(title, author, genre, rate, review)
-    return newBook
+def printBooks(books: list[Book]):
+    if not books:
+        print("No books found.")
+        return
+    for index, book in enumerate(books, 1):
+        print(f"{index}.\n{book.ShowUserOpinion()}\n")
+
+
+def showBooks(title: str, books: list[Book]):
+    clearConsole()
+    printAppName(title)
+    printBooks(books)
+    pause()
+
+
+def authorSurname(author: str) -> str:
+    if "," in author:
+        return author.split(",", 1)[0].strip().casefold()
+    parts = author.split()
+    return parts[-1].casefold() if parts else ""
+
+
+def sortByTitle(books: list[Book]) -> list[Book]:
+    return sorted(books, key=lambda book: book.title.casefold())
+
+
+def sortByAuthorSurname(books: list[Book]) -> list[Book]:
+    return sorted(
+        books,
+        key=lambda book: (authorSurname(book.author), book.title.casefold()),
+    )
+
+
+def sortByGenre(books: list[Book]) -> list[Book]:
+    return sorted(
+        books,
+        key=lambda book: (book.genre.casefold(), book.title.casefold()),
+    )
+
+
+def sortByRate(books: list[Book]) -> list[Book]:
+    return sorted(books, key=lambda book: (-book.rate, book.title.casefold()))
+
+
+def getExistingGenres(books: list[Book]) -> list[str]:
+    return sorted({book.genre for book in books})
+
 
 def filterByGenre(books: list[Book]):
     clearConsole()
-    genres = sorted(getExistingGenres(books))
-    amountOfGenres = len(genres)
-    for i in range(amountOfGenres):
-        print(f"{i + 1} - {genres[i].genre}")
-    choice = TryParse(input("Choose genre: "), 1, amountOfGenres) - 1
-    basicGenre = genres[choice].genre
-    neededBooks = [book for book in books if book.genre == basicGenre]
-    PrintBooks(neededBooks)
+    printAppName("Filter by genre")
+    if not books:
+        print("The library is empty.")
+        pause()
+        return
+
+    genres = getExistingGenres(books)
+    for index, genre in enumerate(genres, 1):
+        print(f"{index} - {genre}")
+    print("0 - Cancel")
+
+    choice = readInt("Choose genre: ", 0, len(genres))
+    if choice == 0:
+        return
+
+    chosenGenre = genres[choice - 1]
+    showBooks(
+        f"Books in genre: {chosenGenre}",
+        [book for book in books if book.genre == chosenGenre],
+    )
+
 
 def searchByAuthor(books: list[Book]):
     clearConsole()
-    author = GeneralStringCheck(input("Enter author's surname: "))
-    booksByAuthor = [book for book in books if author.lower() in book.author.lower()]
-    PrintBooks(booksByAuthor)
+    printAppName("Search by author")
+    if not books:
+        print("The library is empty.")
+        pause()
+        return
 
-def finishingApplication(books: list[Book]):
-    with open(FILE_NAME, "w") as file:
-        for book in books:
-            file.write(book.AppropriateFormatForWriting())
+    author = readText("Enter author's name or surname: ")
+    showBooks(
+        f"Search results for author: {author}",
+        [book for book in books if author.casefold() in book.author.casefold()],
+    )
+
+
+def searchByTitle(books: list[Book]):
+    clearConsole()
+    printAppName("Search by title")
+    if not books:
+        print("The library is empty.")
+        pause()
+        return
+
+    title = readText("Enter part of the title: ")
+    showBooks(
+        f"Search results for title: {title}",
+        [book for book in books if title.casefold() in book.title.casefold()],
+    )
+
+
+def chooseBook(books: list[Book]) -> Book | None:
+    for index, book in enumerate(books, 1):
+        print(f"{index} - {book}")
+    choice = readInt("Enter the number of the book (0 to cancel): ", 0, len(books))
+    return None if choice == 0 else books[choice - 1]
+
+
+def creatingNewBook(books: list[Book]) -> Book | None:
+    title = readText("Enter the title of new book: ")
+    author = readText("Enter the author: ")
+
+    duplicate = any(
+        book.title.casefold() == title.casefold()
+        and book.author.casefold() == author.casefold()
+        for book in books
+    )
+    if duplicate and not readYesNo(
+        "A book with this title and author already exists. Add it anyway? (y/n): "
+    ):
+        return None
+
+    genre = readText("Enter genre of this book: ")
+    rate = readRate(f"Enter rate ({MIN_RATE:g}-{MAX_RATE:g}): ")
+    review = readText("Enter review or leave blank: ", allowEmpty=True)
+    return Book(title, author, genre, rate, review)
+
+
+def addNewBook(books: list[Book]):
+    clearConsole()
+    printAppName("Add a new book")
+    try:
+        book = creatingNewBook(books)
+    except ValueError as error:
+        print(f"Could not create the book: {error}")
+        pause()
+        return
+
+    if book is None:
+        print("Adding cancelled.")
+        pause()
+        return
+
+    books.append(book)
+    if saveBooks(books):
+        print(f'"{book.title}" was added and saved.')
+    else:
+        print("The book was added in memory, but saving failed.")
+    pause()
+
 
 def editExistingBook(books: list[Book]):
+    clearConsole()
+    printAppName("Edit a book")
+    if not books:
+        print("The library is empty.")
+        pause()
+        return
+
+    book = chooseBook(books)
+    if book is None:
+        return
+
+    while True:
+        clearConsole()
+        printAppName("Edit a book")
+        print(book.ShowUserOpinion())
+        print("1 - Title")
+        print("2 - Author")
+        print("3 - Genre")
+        print("4 - Rate")
+        print("5 - Review")
+        print("0 - Back")
+
+        choice = readInt("What do you want to change? ", 0, 5)
+        if choice == 0:
+            return
+
+        try:
+            if choice == 1:
+                book.title = readText("Enter new title: ")
+            elif choice == 2:
+                book.author = readText("Enter new author: ")
+            elif choice == 3:
+                book.genre = readText("Enter new genre: ")
+            elif choice == 4:
+                book.rate = readRate(f"Enter new rate ({MIN_RATE:g}-{MAX_RATE:g}): ")
+            else:
+                book.review = readText("Enter new review or leave blank: ", allowEmpty=True)
+        except ValueError as error:
+            print(f"Error: {error}")
+            pause()
+            continue
+
+        if saveBooks(books):
+            print("Book updated and saved.")
+        else:
+            print("Book updated in memory, but saving failed.")
+        pause()
 
 
-def __main__():
+def deleteExistingBook(books: list[Book]):
+    clearConsole()
+    printAppName("Delete a book")
+    if not books:
+        print("The library is empty.")
+        pause()
+        return
 
-    crimeAndPunishment = Book("Crime and Punishment", "F.M.Dostoevsky", "Russian Classics", 10, "I love this book")
-    crimeAndPunishment2 = Book("A Crime and Punishment2", "A.N.Dostoevsky", "American Classics", 10, "I love this book\nAnd I love my dear Lise")
-    crimeAndPunishment3 = Book("Bad book", "f. nigger", "Jap", 10, "I love this book\nAnd I love my dear Lise")
+    book = chooseBook(books)
+    if book is None:
+        return
 
-    listOfBooks: list[Book] = [crimeAndPunishment, crimeAndPunishment3]# get from file
-    writeInFile(crimeAndPunishment2, listOfBooks)
-    listOfBooks = sortByTitle(listOfBooks)
+    if not readYesNo(f'Delete "{book.title}" by {book.author}? (y/n): '):
+        print("Deleting cancelled.")
+        pause()
+        return
 
-    print("Local Library")
-    choice = TryParse(input("1 - books by the Name, 2 - filter by genre, 3 - search for author, 4 - add new book, 5 - edit existing book, 0 - exit\n"), 0, 4)
-    match(choice):
-        case 1:
-            PrintBooks(listOfBooks)
-        case 2:
-           filterByGenre(listOfBooks)
-        case 3:
-            searchByAuthor(listOfBooks)
-        case 4:
-            book = creatingNewBook()
-            writeInFile(book, listOfBooks)
-        case 5:
-            print("Lise")
-        case 0:
-            finishingApplication(listOfBooks)
-            print("Done")
-    print("end")
+    index = books.index(book)
+    books.pop(index)
+    if saveBooks(books):
+        print("Book deleted and saved.")
+    else:
+        books.insert(index, book)
+        print("Saving failed, so the book was not deleted.")
+    pause()
 
-__main__()
+
+def showMenu() -> int:
+    printAppName("Local Library")
+    print("1 - Show all books (sorted by title)")
+    print("2 - Sort books by author's surname")
+    print("3 - Sort books by genre")
+    print("4 - Sort books by rating")
+    print("5 - Filter by genre")
+    print("6 - Search by author")
+    print("7 - Search by title")
+    print("8 - Add a new book")
+    print("9 - Edit a book")
+    print("10 - Delete a book")
+    print("0 - Save and exit")
+    return readInt("Choose an option: ", 0, 10)
+
+
+def main():
+    books = readFromFile()
+    try:
+        while True:
+            clearConsole()
+            choice = showMenu()
+
+            if choice == 1:
+                showBooks("All books (sorted by title)", sortByTitle(books))
+            elif choice == 2:
+                showBooks("Books sorted by author's surname", sortByAuthorSurname(books))
+            elif choice == 3:
+                showBooks("Books sorted by genre", sortByGenre(books))
+            elif choice == 4:
+                showBooks("Books sorted by rating", sortByRate(books))
+            elif choice == 5:
+                filterByGenre(books)
+            elif choice == 6:
+                searchByAuthor(books)
+            elif choice == 7:
+                searchByTitle(books)
+            elif choice == 8:
+                addNewBook(books)
+            elif choice == 9:
+                editExistingBook(books)
+            elif choice == 10:
+                deleteExistingBook(books)
+            elif choice == 0:
+                break
+    except (KeyboardInterrupt, EOFError):
+        print("\nExiting...")
+    finishingApplication(books)
+
+
+if __name__ == "__main__":
+    main()
