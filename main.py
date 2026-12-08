@@ -3,104 +3,27 @@ from __future__ import annotations
 import os
 import sys
 
-FILE_NAME = "list_of_books.txt"
-PROPERTIES_SPLITTER = "|p/"
-NEWLINE_REPLACEMENT = "|n/"
-MIN_RATE = 0.0
-MAX_RATE = 100.0
-
-
-class Book:
-    def __init__(self, title, author, genre, rate, review=""):
-        self.title = title
-        self.author = author
-        self.genre = genre
-        self.rate = rate
-        self.review = review
-
-    @staticmethod
-    def _cleanText(value, fieldName: str, allowEmpty: bool = False) -> str:
-        text = str(value).strip()
-        if not allowEmpty and not text:
-            raise ValueError(f"{fieldName} cannot be empty.")
-        for marker in (PROPERTIES_SPLITTER, NEWLINE_REPLACEMENT):
-            if marker in text:
-                raise ValueError(f"{fieldName} cannot contain {marker!r}.")
-        return text
-
-    @property
-    def title(self) -> str:
-        return self._title
-
-    @title.setter
-    def title(self, value):
-        self._title = Book._cleanText(value, "Title")
-
-    @property
-    def author(self) -> str:
-        return self._author
-
-    @author.setter
-    def author(self, value):
-        self._author = Book._cleanText(value, "Author")
-
-    @property
-    def genre(self) -> str:
-        return self._genre
-
-    @genre.setter
-    def genre(self, value):
-        self._genre = Book._cleanText(value, "Genre")
-
-    @property
-    def rate(self) -> float:
-        return self._rate
-
-    @rate.setter
-    def rate(self, value):
-        try:
-            number = float(value)
-        except (TypeError, ValueError):
-            raise ValueError("Rate must be a number.") from None
-        if not MIN_RATE <= number <= MAX_RATE:
-            raise ValueError(f"Rate must be between {MIN_RATE:g} and {MAX_RATE:g}.")
-        self._rate = number
-
-    @property
-    def review(self) -> str:
-        return self._review
-
-    @review.setter
-    def review(self, value):
-        self._review = Book._cleanText(value, "Review", allowEmpty=True)
-
-    def __str__(self):
-        return f"{self.title} by {self.author} [{self.genre}, {self.rate:g}/{MAX_RATE:g}]"
-
-    def ShowUserOpinion(self) -> str:
-        lines = [
-            "-" * 60,
-            f"{self.title} by {self.author}",
-            f"Genre: {self.genre}",
-            f"Rate: {self.rate:g}/{MAX_RATE:g}",
-        ]
-        if self.review:
-            lines.append(f"Review: {self.review}")
-        lines.append("-" * 60)
-        return "\n".join(lines)
-
-    def AppropriateFormatForWriting(self) -> str:
-        review = self.review.replace("\n", NEWLINE_REPLACEMENT)
-        return PROPERTIES_SPLITTER.join(
-            [self.title, self.author, self.genre, f"{self.rate:g}", review]
-        )
-
-    @classmethod
-    def fromString(cls, line: str) -> "Book":
-        title, author, genre, rate, review = line.rstrip("\n").split(
-            PROPERTIES_SPLITTER
-        )
-        return cls(title, author, genre, rate, review.replace(NEWLINE_REPLACEMENT, "\n"))
+from file_handling import finishingApplication, readFromFile, saveBooks
+from library import (
+    Book,
+    MAX_RATE,
+    MIN_RATE,
+    addBook,
+    hasDuplicate,
+    printBooks,
+    removeBook,
+    restoreBook,
+)
+from sorting import (
+    getBooksByAuthor,
+    getBooksByGenre,
+    getBooksByTitle,
+    getExistingGenres,
+    sortByAuthorSurname,
+    sortByGenre,
+    sortByRate,
+    sortByTitle,
+)
 
 
 def clearConsole():
@@ -161,86 +84,11 @@ def readYesNo(message: str) -> bool:
         print("Please answer 'y' or 'n'.")
 
 
-def readFromFile() -> list[Book]:
-    books = []
-    try:
-        with open(FILE_NAME, "r", encoding="utf-8") as file:
-            for lineNumber, line in enumerate(file, 1):
-                if not line.strip():
-                    continue
-                try:
-                    books.append(Book.fromString(line))
-                except ValueError:
-                    print(f"Skipping broken line {lineNumber}.")
-    except FileNotFoundError:
-        print("Library file not found. A new one will be created.")
-    return books
-
-
-def saveBooks(books: list[Book]) -> bool:
-    try:
-        with open(FILE_NAME, "w", encoding="utf-8") as file:
-            for book in books:
-                file.write(book.AppropriateFormatForWriting() + "\n")
-        return True
-    except OSError as error:
-        print(f"Could not save the library: {error}")
-        return False
-
-
-def finishingApplication(books: list[Book]):
-    if saveBooks(books):
-        print(f"Library saved to {FILE_NAME}.")
-    else:
-        print("Your changes could not be saved.")
-
-
-def printBooks(books: list[Book]):
-    if not books:
-        print("No books found.")
-        return
-    for index, book in enumerate(books, 1):
-        print(f"{index}.\n{book.ShowUserOpinion()}\n")
-
-
 def showBooks(title: str, books: list[Book]):
     clearConsole()
     printAppName(title)
     printBooks(books)
     pause()
-
-
-def authorSurname(author: str) -> str:
-    if "," in author:
-        return author.split(",", 1)[0].strip().casefold()
-    parts = author.split()
-    return parts[-1].casefold() if parts else ""
-
-
-def sortByTitle(books: list[Book]) -> list[Book]:
-    return sorted(books, key=lambda book: book.title.casefold())
-
-
-def sortByAuthorSurname(books: list[Book]) -> list[Book]:
-    return sorted(
-        books,
-        key=lambda book: (authorSurname(book.author), book.title.casefold()),
-    )
-
-
-def sortByGenre(books: list[Book]) -> list[Book]:
-    return sorted(
-        books,
-        key=lambda book: (book.genre.casefold(), book.title.casefold()),
-    )
-
-
-def sortByRate(books: list[Book]) -> list[Book]:
-    return sorted(books, key=lambda book: (-book.rate, book.title.casefold()))
-
-
-def getExistingGenres(books: list[Book]) -> list[str]:
-    return sorted({book.genre for book in books})
 
 
 def filterByGenre(books: list[Book]):
@@ -263,7 +111,7 @@ def filterByGenre(books: list[Book]):
     chosenGenre = genres[choice - 1]
     showBooks(
         f"Books in genre: {chosenGenre}",
-        [book for book in books if book.genre == chosenGenre],
+        getBooksByGenre(books, chosenGenre),
     )
 
 
@@ -278,7 +126,7 @@ def searchByAuthor(books: list[Book]):
     author = readText("Enter author's name or surname: ")
     showBooks(
         f"Search results for author: {author}",
-        [book for book in books if author.casefold() in book.author.casefold()],
+        getBooksByAuthor(books, author),
     )
 
 
@@ -293,7 +141,7 @@ def searchByTitle(books: list[Book]):
     title = readText("Enter part of the title: ")
     showBooks(
         f"Search results for title: {title}",
-        [book for book in books if title.casefold() in book.title.casefold()],
+        getBooksByTitle(books, title),
     )
 
 
@@ -308,12 +156,7 @@ def creatingNewBook(books: list[Book]) -> Book | None:
     title = readText("Enter the title of new book: ")
     author = readText("Enter the author: ")
 
-    duplicate = any(
-        book.title.casefold() == title.casefold()
-        and book.author.casefold() == author.casefold()
-        for book in books
-    )
-    if duplicate and not readYesNo(
+    if hasDuplicate(books, title, author) and not readYesNo(
         "A book with this title and author already exists. Add it anyway? (y/n): "
     ):
         return None
@@ -339,7 +182,7 @@ def addNewBook(books: list[Book]):
         pause()
         return
 
-    books.append(book)
+    addBook(books, book)
     if saveBooks(books):
         print(f'"{book.title}" was added and saved.')
     else:
@@ -414,12 +257,11 @@ def deleteExistingBook(books: list[Book]):
         pause()
         return
 
-    index = books.index(book)
-    books.pop(index)
+    index = removeBook(books, book)
     if saveBooks(books):
         print("Book deleted and saved.")
     else:
-        books.insert(index, book)
+        restoreBook(books, book, index)
         print("Saving failed, so the book was not deleted.")
     pause()
 
