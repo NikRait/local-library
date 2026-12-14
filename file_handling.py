@@ -6,6 +6,12 @@ FILE_NAME = "list_of_books.txt"
 
 
 def readFromFile() -> list[Book]:
+    """Load all valid books from FILE_NAME.
+
+    Empty lines are ignored. A line that cannot be parsed is skipped with a
+    warning so one damaged record does not prevent the rest from loading.
+    If the file does not exist, an empty list is returned.
+    """
     books = []
     try:
         with open(FILE_NAME, "r", encoding="utf-8") as file:
@@ -22,6 +28,11 @@ def readFromFile() -> list[Book]:
 
 
 def saveBooks(books: list[Book]) -> bool:
+    """Write the whole book list to FILE_NAME.
+
+    Returns:
+        True if the file was written successfully, False otherwise.
+    """
     try:
         with open(FILE_NAME, "w", encoding="utf-8") as file:
             for book in books:
@@ -33,6 +44,7 @@ def saveBooks(books: list[Book]) -> bool:
 
 
 def finishingApplication(books: list[Book]):
+    """Save the library when the application exits and report the result."""
     if saveBooks(books):
         print(f"Library saved to {FILE_NAME}.")
     else:

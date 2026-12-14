@@ -1,12 +1,20 @@
 from __future__ import annotations
 
+# Separator between fields and the replacement for newlines in the text file.
 PROPERTIES_SPLITTER = "|p/"
 NEWLINE_REPLACEMENT = "|n/"
+
+# Allowed rating range.
 MIN_RATE = 0.0
 MAX_RATE = 100.0
 
 
 class Book:
+    """Represent one book and validate all of its fields.
+
+    Values are stored in private attributes and exposed through properties.
+    """
+
     def __init__(self, title, author, genre, rate, review=""):
         self.title = title
         self.author = author
@@ -16,6 +24,7 @@ class Book:
 
     @staticmethod
     def _cleanText(value, fieldName: str, allowEmpty: bool = False) -> str:
+        """Strip text and reject empty values or file-format service markers."""
         text = str(value).strip()
         if not allowEmpty and not text:
             raise ValueError(f"{fieldName} cannot be empty.")
@@ -71,9 +80,11 @@ class Book:
         self._review = Book._cleanText(value, "Review", allowEmpty=True)
 
     def __str__(self):
+        """Return a short one-line description used in selection lists."""
         return f"{self.title} by {self.author} [{self.genre}, {self.rate:g}/{MAX_RATE:g}]"
 
     def ShowUserOpinion(self) -> str:
+        """Return a formatted multi-line description of the book."""
         lines = [
             "-" * 60,
             f"{self.title} by {self.author}",
@@ -86,6 +97,11 @@ class Book:
         return "\n".join(lines)
 
     def AppropriateFormatForWriting(self) -> str:
+        """Convert the book to one line in the format used by the text file.
+
+        Newlines inside the review are replaced with NEWLINE_REPLACEMENT so
+        every book stays on a single line.
+        """
         review = self.review.replace("\n", NEWLINE_REPLACEMENT)
         return PROPERTIES_SPLITTER.join(
             [self.title, self.author, self.genre, f"{self.rate:g}", review]
@@ -93,6 +109,7 @@ class Book:
 
     @classmethod
     def fromString(cls, line: str) -> "Book":
+        """Build a Book from one line read from the text file"""
         title, author, genre, rate, review = line.rstrip("\n").split(
             PROPERTIES_SPLITTER
         )
@@ -100,6 +117,7 @@ class Book:
 
 
 def printBooks(books: list[Book]):
+    """Print a numbered list of books, or a message when the list is empty."""
     if not books:
         print("No books found.")
         return
@@ -108,6 +126,7 @@ def printBooks(books: list[Book]):
 
 
 def hasDuplicate(books: list[Book], title: str, author: str) -> bool:
+    """Return True if a book with the same title and author already exists"""
     return any(
         book.title.casefold() == title.casefold()
         and book.author.casefold() == author.casefold()
@@ -116,14 +135,17 @@ def hasDuplicate(books: list[Book], title: str, author: str) -> bool:
 
 
 def addBook(books: list[Book], book: Book):
+    """Append a book to the in-memory list."""
     books.append(book)
 
 
 def removeBook(books: list[Book], book: Book) -> int:
+    """Remove a book from the list and return its previous index."""
     index = books.index(book)
     books.pop(index)
     return index
 
 
 def restoreBook(books: list[Book], book: Book, index: int):
+    """Put a removed book back at its original position."""
     books.insert(index, book)

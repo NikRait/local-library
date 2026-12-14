@@ -26,23 +26,30 @@ from sorting import (
 )
 
 
+# Console helpers
 def clearConsole():
+    """Clear the terminal, but only when it is running interactively."""
     if sys.stdout.isatty():
         os.system("cls" if os.name == "nt" else "clear")
 
 
 def printAppName(text: str):
+    """Print a centered title"""
     print("=" * 60)
     print(text.center(60))
     print("=" * 60)
 
 
 def pause():
+    """Wait for Enter in an interactive terminal"""
     if sys.stdin.isatty():
         input("\nPress Enter to continue...")
 
 
+# ---------- Input helpers ----------
+
 def readText(message: str, allowEmpty: bool = False) -> str:
+    """Read stripped text and retry while it is empty (unless allowed)."""
     while True:
         value = input(message).strip()
         if value or allowEmpty:
@@ -51,6 +58,7 @@ def readText(message: str, allowEmpty: bool = False) -> str:
 
 
 def readInt(message: str, minValue: int, maxValue: int) -> int:
+    """Read an integer within the given range, retrying on invalid input."""
     while True:
         try:
             value = int(input(message))
@@ -63,6 +71,7 @@ def readInt(message: str, minValue: int, maxValue: int) -> int:
 
 
 def readRate(message: str) -> float:
+    """Read a rating from MIN_RATE to MAX_RATE"""
     while True:
         try:
             value = float(input(message).replace(",", "."))
@@ -75,6 +84,7 @@ def readRate(message: str) -> float:
 
 
 def readYesNo(message: str) -> bool:
+    """Read a yes/no answer and retry until it is y/yes or n/no."""
     while True:
         value = input(message).strip().lower()
         if value in ("y", "yes"):
@@ -84,7 +94,10 @@ def readYesNo(message: str) -> bool:
         print("Please answer 'y' or 'n'.")
 
 
+# Display
+
 def showBooks(title: str, books: list[Book]):
+    """Clear the screen, print a titled book list, then pause."""
     clearConsole()
     printAppName(title)
     printBooks(books)
@@ -92,6 +105,7 @@ def showBooks(title: str, books: list[Book]):
 
 
 def filterByGenre(books: list[Book]):
+    """Ask for a genre and display all books that belong to it."""
     clearConsole()
     printAppName("Filter by genre")
     if not books:
@@ -116,6 +130,7 @@ def filterByGenre(books: list[Book]):
 
 
 def searchByAuthor(books: list[Book]):
+    """Ask for an author name or surname and display matching books."""
     clearConsole()
     printAppName("Search by author")
     if not books:
@@ -131,6 +146,7 @@ def searchByAuthor(books: list[Book]):
 
 
 def searchByTitle(books: list[Book]):
+    """Ask for part of a title and display matching books."""
     clearConsole()
     printAppName("Search by title")
     if not books:
@@ -146,13 +162,21 @@ def searchByTitle(books: list[Book]):
 
 
 def chooseBook(books: list[Book]) -> Book | None:
+    """Show numbered books and return the selected one"""
     for index, book in enumerate(books, 1):
         print(f"{index} - {book}")
     choice = readInt("Enter the number of the book (0 to cancel): ", 0, len(books))
     return None if choice == 0 else books[choice - 1]
 
 
+# Add, edit, and delete
+
 def creatingNewBook(books: list[Book]) -> Book | None:
+    """Collect input for a new book.
+
+    If a book with the same title and author already exists, the user is asked
+    whether to add it anyway.
+    """
     title = readText("Enter the title of new book: ")
     author = readText("Enter the author: ")
 
@@ -168,11 +192,13 @@ def creatingNewBook(books: list[Book]) -> Book | None:
 
 
 def addNewBook(books: list[Book]):
+    """Create a book, append it to the list, and save immediately."""
     clearConsole()
     printAppName("Add a new book")
     try:
         book = creatingNewBook(books)
     except ValueError as error:
+        # Book property validation rejected one of the entered values.
         print(f"Could not create the book: {error}")
         pause()
         return
@@ -191,6 +217,7 @@ def addNewBook(books: list[Book]):
 
 
 def editExistingBook(books: list[Book]):
+    """Edit fields of one book in a loop and save after each change."""
     clearConsole()
     printAppName("Edit a book")
     if not books:
@@ -202,6 +229,7 @@ def editExistingBook(books: list[Book]):
     if book is None:
         return
 
+    # The loop lets the user change several fields without reopening the menu.
     while True:
         clearConsole()
         printAppName("Edit a book")
@@ -229,6 +257,7 @@ def editExistingBook(books: list[Book]):
             else:
                 book.review = readText("Enter new review or leave blank: ", allowEmpty=True)
         except ValueError as error:
+            # The property setter rejected the new value; keep the old one.
             print(f"Error: {error}")
             pause()
             continue
@@ -241,6 +270,7 @@ def editExistingBook(books: list[Book]):
 
 
 def deleteExistingBook(books: list[Book]):
+    """Confirm and delete a book, restoring it if saving fails."""
     clearConsole()
     printAppName("Delete a book")
     if not books:
@@ -261,12 +291,16 @@ def deleteExistingBook(books: list[Book]):
     if saveBooks(books):
         print("Book deleted and saved.")
     else:
+        # Saving failed, so undo the deletion to keep memory and file in sync.
         restoreBook(books, book, index)
         print("Saving failed, so the book was not deleted.")
     pause()
 
 
+# Menu and main()
+
 def showMenu() -> int:
+    """Print the main menu and return the validated choice."""
     printAppName("Local Library")
     print("1 - Show all books (sorted by title)")
     print("2 - Sort books by author's surname")
@@ -283,6 +317,7 @@ def showMenu() -> int:
 
 
 def main():
+    """Load the library and run the menu loop until the user exits."""
     books = readFromFile()
     try:
         while True:
@@ -312,6 +347,7 @@ def main():
             elif choice == 0:
                 break
     except (KeyboardInterrupt, EOFError):
+        # Save whatever is in memory even if the user interrupts the program.
         print("\nExiting...")
     finishingApplication(books)
 
