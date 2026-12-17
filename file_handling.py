@@ -21,9 +21,9 @@ def readFromFile() -> list[Book]:
                 try:
                     books.append(Book.fromString(line))
                 except ValueError:
-                    print(f"Skipping broken line {lineNumber}.")
+                    print(f"Пропущена повреждённая строка {lineNumber}.")
     except FileNotFoundError:
-        print("Library file not found. A new one will be created.")
+        print("Файл библиотеки не найден. Будет создан новый.")
     return books
 
 
@@ -39,13 +39,13 @@ def saveBooks(books: list[Book]) -> bool:
                 file.write(book.AppropriateFormatForWriting() + "\n")
         return True
     except OSError as error:
-        print(f"Could not save the library: {error}")
+        print(f"Не удалось сохранить библиотеку: {error}")
         return False
 
 
 def finishingApplication(books: list[Book]):
     """Save the library when the application exits and report the result."""
     if saveBooks(books):
-        print(f"Library saved to {FILE_NAME}.")
+        print(f"Библиотека сохранена в файл {FILE_NAME}.")
     else:
-        print("Your changes could not be saved.")
+        print("Не удалось сохранить изменения.")

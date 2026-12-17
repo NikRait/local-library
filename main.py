@@ -43,10 +43,8 @@ def printAppName(text: str):
 def pause():
     """Wait for Enter in an interactive terminal"""
     if sys.stdin.isatty():
-        input("\nPress Enter to continue...")
+        input("\nНажмите Enter, чтобы продолжить...")
 
-
-# ---------- Input helpers ----------
 
 def readText(message: str, allowEmpty: bool = False) -> str:
     """Read stripped text and retry while it is empty (unless allowed)."""
@@ -54,7 +52,7 @@ def readText(message: str, allowEmpty: bool = False) -> str:
         value = input(message).strip()
         if value or allowEmpty:
             return value
-        print("This field cannot be empty.")
+        print("Поле не может быть пустым.")
 
 
 def readInt(message: str, minValue: int, maxValue: int) -> int:
@@ -63,11 +61,11 @@ def readInt(message: str, minValue: int, maxValue: int) -> int:
         try:
             value = int(input(message))
         except ValueError:
-            print(f"Please enter a number from {minValue} to {maxValue}.")
+            print(f"Введите число от {minValue} до {maxValue}.")
             continue
         if minValue <= value <= maxValue:
             return value
-        print(f"Please enter a number from {minValue} to {maxValue}.")
+        print(f"Введите число от {minValue} до {maxValue}.")
 
 
 def readRate(message: str) -> float:
@@ -76,22 +74,22 @@ def readRate(message: str) -> float:
         try:
             value = float(input(message).replace(",", "."))
         except ValueError:
-            print(f"Please enter a number from {MIN_RATE:g} to {MAX_RATE:g}.")
+            print(f"Введите число от {MIN_RATE:g} до {MAX_RATE:g}.")
             continue
         if MIN_RATE <= value <= MAX_RATE:
             return value
-        print(f"Please enter a number from {MIN_RATE:g} to {MAX_RATE:g}.")
+        print(f"Введите число от {MIN_RATE:g} до {MAX_RATE:g}.")
 
 
 def readYesNo(message: str) -> bool:
     """Read a yes/no answer and retry until it is y/yes or n/no."""
     while True:
         value = input(message).strip().lower()
-        if value in ("y", "yes"):
+        if value in ("д", "да", "y", "yes"):
             return True
-        if value in ("n", "no"):
+        if value in ("н", "нет", "n", "no"):
             return False
-        print("Please answer 'y' or 'n'.")
+        print("Ответьте «д» (да) или «н» (нет).")
 
 
 # Display
@@ -107,24 +105,24 @@ def showBooks(title: str, books: list[Book]):
 def filterByGenre(books: list[Book]):
     """Ask for a genre and display all books that belong to it."""
     clearConsole()
-    printAppName("Filter by genre")
+    printAppName("Фильтр по жанру")
     if not books:
-        print("The library is empty.")
+        print("Библиотека пуста.")
         pause()
         return
 
     genres = getExistingGenres(books)
     for index, genre in enumerate(genres, 1):
-        print(f"{index} - {genre}")
-    print("0 - Cancel")
+        print(f"{index} — {genre}")
+    print("0 — Отмена")
 
-    choice = readInt("Choose genre: ", 0, len(genres))
+    choice = readInt("Выберите жанр: ", 0, len(genres))
     if choice == 0:
         return
 
     chosenGenre = genres[choice - 1]
     showBooks(
-        f"Books in genre: {chosenGenre}",
+        f"Книги в жанре: {chosenGenre}",
         getBooksByGenre(books, chosenGenre),
     )
 
@@ -132,15 +130,15 @@ def filterByGenre(books: list[Book]):
 def searchByAuthor(books: list[Book]):
     """Ask for an author name or surname and display matching books."""
     clearConsole()
-    printAppName("Search by author")
+    printAppName("Поиск по автору")
     if not books:
-        print("The library is empty.")
+        print("Библиотека пуста.")
         pause()
         return
 
-    author = readText("Enter author's name or surname: ")
+    author = readText("Введите имя или фамилию автора: ")
     showBooks(
-        f"Search results for author: {author}",
+        f"Результаты поиска по автору: {author}",
         getBooksByAuthor(books, author),
     )
 
@@ -148,15 +146,15 @@ def searchByAuthor(books: list[Book]):
 def searchByTitle(books: list[Book]):
     """Ask for part of a title and display matching books."""
     clearConsole()
-    printAppName("Search by title")
+    printAppName("Поиск по названию")
     if not books:
-        print("The library is empty.")
+        print("Библиотека пуста.")
         pause()
         return
 
-    title = readText("Enter part of the title: ")
+    title = readText("Введите часть названия: ")
     showBooks(
-        f"Search results for title: {title}",
+        f"Результаты поиска по названию: {title}",
         getBooksByTitle(books, title),
     )
 
@@ -164,8 +162,8 @@ def searchByTitle(books: list[Book]):
 def chooseBook(books: list[Book]) -> Book | None:
     """Show numbered books and return the selected one"""
     for index, book in enumerate(books, 1):
-        print(f"{index} - {book}")
-    choice = readInt("Enter the number of the book (0 to cancel): ", 0, len(books))
+        print(f"{index} — {book}")
+    choice = readInt("Введите номер книги (0 — отмена): ", 0, len(books))
     return None if choice == 0 else books[choice - 1]
 
 
@@ -176,52 +174,55 @@ def creatingNewBook(books: list[Book]) -> Book | None:
 
     If a book with the same title and author already exists, the user is asked
     whether to add it anyway.
+
+    Returns:
+        The new Book, or None if the user cancels adding a duplicate.
     """
-    title = readText("Enter the title of new book: ")
-    author = readText("Enter the author: ")
+    title = readText("Введите название новой книги: ")
+    author = readText("Введите автора: ")
 
     if hasDuplicate(books, title, author) and not readYesNo(
-        "A book with this title and author already exists. Add it anyway? (y/n): "
+        "Книга с таким названием и автором уже существует. Добавить её? (д/н): "
     ):
         return None
 
-    genre = readText("Enter genre of this book: ")
-    rate = readRate(f"Enter rate ({MIN_RATE:g}-{MAX_RATE:g}): ")
-    review = readText("Enter review or leave blank: ", allowEmpty=True)
+    genre = readText("Введите жанр книги: ")
+    rate = readRate(f"Введите рейтинг (от {MIN_RATE:g} до {MAX_RATE:g}): ")
+    review = readText("Введите отзыв или оставьте пустым: ", allowEmpty=True)
     return Book(title, author, genre, rate, review)
 
 
 def addNewBook(books: list[Book]):
     """Create a book, append it to the list, and save immediately."""
     clearConsole()
-    printAppName("Add a new book")
+    printAppName("Добавление книги")
     try:
         book = creatingNewBook(books)
     except ValueError as error:
         # Book property validation rejected one of the entered values.
-        print(f"Could not create the book: {error}")
+        print(f"Не удалось создать книгу: {error}")
         pause()
         return
 
     if book is None:
-        print("Adding cancelled.")
+        print("Добавление отменено.")
         pause()
         return
 
     addBook(books, book)
     if saveBooks(books):
-        print(f'"{book.title}" was added and saved.')
+        print(f'Книга «{book.title}» добавлена и сохранена.')
     else:
-        print("The book was added in memory, but saving failed.")
+        print("Книга добавлена в память, но сохранить файл не удалось.")
     pause()
 
 
 def editExistingBook(books: list[Book]):
     """Edit fields of one book in a loop and save after each change."""
     clearConsole()
-    printAppName("Edit a book")
+    printAppName("Редактирование книги")
     if not books:
-        print("The library is empty.")
+        print("Библиотека пуста.")
         pause()
         return
 
@@ -232,49 +233,53 @@ def editExistingBook(books: list[Book]):
     # The loop lets the user change several fields without reopening the menu.
     while True:
         clearConsole()
-        printAppName("Edit a book")
+        printAppName("Редактирование книги")
         print(book.ShowUserOpinion())
-        print("1 - Title")
-        print("2 - Author")
-        print("3 - Genre")
-        print("4 - Rate")
-        print("5 - Review")
-        print("0 - Back")
+        print("1 — Название")
+        print("2 — Автор")
+        print("3 — Жанр")
+        print("4 — Рейтинг")
+        print("5 — Отзыв")
+        print("0 — Назад")
 
-        choice = readInt("What do you want to change? ", 0, 5)
+        choice = readInt("Что изменить? ", 0, 5)
         if choice == 0:
             return
 
         try:
             if choice == 1:
-                book.title = readText("Enter new title: ")
+                book.title = readText("Введите новое название: ")
             elif choice == 2:
-                book.author = readText("Enter new author: ")
+                book.author = readText("Введите нового автора: ")
             elif choice == 3:
-                book.genre = readText("Enter new genre: ")
+                book.genre = readText("Введите новый жанр: ")
             elif choice == 4:
-                book.rate = readRate(f"Enter new rate ({MIN_RATE:g}-{MAX_RATE:g}): ")
+                book.rate = readRate(
+                    f"Введите новый рейтинг (от {MIN_RATE:g} до {MAX_RATE:g}): "
+                )
             else:
-                book.review = readText("Enter new review or leave blank: ", allowEmpty=True)
+                book.review = readText(
+                    "Введите новый отзыв или оставьте пустым: ", allowEmpty=True
+                )
         except ValueError as error:
             # The property setter rejected the new value; keep the old one.
-            print(f"Error: {error}")
+            print(f"Ошибка: {error}")
             pause()
             continue
 
         if saveBooks(books):
-            print("Book updated and saved.")
+            print("Книга изменена и сохранена.")
         else:
-            print("Book updated in memory, but saving failed.")
+            print("Книга изменена в памяти, но сохранить файл не удалось.")
         pause()
 
 
 def deleteExistingBook(books: list[Book]):
     """Confirm and delete a book, restoring it if saving fails."""
     clearConsole()
-    printAppName("Delete a book")
+    printAppName("Удаление книги")
     if not books:
-        print("The library is empty.")
+        print("Библиотека пуста.")
         pause()
         return
 
@@ -282,18 +287,18 @@ def deleteExistingBook(books: list[Book]):
     if book is None:
         return
 
-    if not readYesNo(f'Delete "{book.title}" by {book.author}? (y/n): '):
-        print("Deleting cancelled.")
+    if not readYesNo(f'Удалить книгу «{book.title}» автора {book.author}? (д/н): '):
+        print("Удаление отменено.")
         pause()
         return
 
     index = removeBook(books, book)
     if saveBooks(books):
-        print("Book deleted and saved.")
+        print("Книга удалена и сохранена.")
     else:
         # Saving failed, so undo the deletion to keep memory and file in sync.
         restoreBook(books, book, index)
-        print("Saving failed, so the book was not deleted.")
+        print("Не удалось сохранить файл, поэтому книга не удалена.")
     pause()
 
 
@@ -301,19 +306,19 @@ def deleteExistingBook(books: list[Book]):
 
 def showMenu() -> int:
     """Print the main menu and return the validated choice."""
-    printAppName("Local Library")
-    print("1 - Show all books (sorted by title)")
-    print("2 - Sort books by author's surname")
-    print("3 - Sort books by genre")
-    print("4 - Sort books by rating")
-    print("5 - Filter by genre")
-    print("6 - Search by author")
-    print("7 - Search by title")
-    print("8 - Add a new book")
-    print("9 - Edit a book")
-    print("10 - Delete a book")
-    print("0 - Save and exit")
-    return readInt("Choose an option: ", 0, 10)
+    printAppName("Личная библиотека")
+    print("1 — Показать все книги (по названию)")
+    print("2 — Сортировать по фамилии автора")
+    print("3 — Сортировать по жанру")
+    print("4 — Сортировать по рейтингу")
+    print("5 — Фильтровать по жанру")
+    print("6 — Найти по автору")
+    print("7 — Найти по названию")
+    print("8 — Добавить книгу")
+    print("9 — Редактировать книгу")
+    print("10 — Удалить книгу")
+    print("0 — Сохранить и выйти")
+    return readInt("Выберите пункт меню: ", 0, 10)
 
 
 def main():
@@ -325,13 +330,13 @@ def main():
             choice = showMenu()
 
             if choice == 1:
-                showBooks("All books (sorted by title)", sortByTitle(books))
+                showBooks("Все книги (по названию)", sortByTitle(books))
             elif choice == 2:
-                showBooks("Books sorted by author's surname", sortByAuthorSurname(books))
+                showBooks("Книги по фамилии автора", sortByAuthorSurname(books))
             elif choice == 3:
-                showBooks("Books sorted by genre", sortByGenre(books))
+                showBooks("Книги по жанру", sortByGenre(books))
             elif choice == 4:
-                showBooks("Books sorted by rating", sortByRate(books))
+                showBooks("Книги по рейтингу", sortByRate(books))
             elif choice == 5:
                 filterByGenre(books)
             elif choice == 6:
@@ -348,7 +353,7 @@ def main():
                 break
     except (KeyboardInterrupt, EOFError):
         # Save whatever is in memory even if the user interrupts the program.
-        print("\nExiting...")
+        print("\nЗавершение работы...")
     finishingApplication(books)
 
 
